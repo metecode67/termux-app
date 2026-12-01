@@ -686,6 +686,9 @@ public final class TerminalEmulator {
      * @param length the number of bytes in the array to process
      */
     public void append(byte[] buffer, int length) {
+        // Garbage collect scrolled out bitmaps once per chunk instead of once per code point, since
+        // it is a synchronized call and the collection itself is rate limited to once every 5 minutes.
+        mScreen.doTerminalBitmapsGC(300000);
         for (int i = 0; i < length; i++)
             processByte(buffer[i]);
     }
@@ -756,8 +759,6 @@ public final class TerminalEmulator {
     }
 
     public void processCodePoint(int b) {
-        mScreen.doTerminalBitmapsGC(300000);
-
         if (mEscapeState == ESC_OSC && mIsFastPathOsc) {
             mContinueSequence = false;
             receiveOsc(b);

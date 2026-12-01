@@ -78,4 +78,19 @@ public class WcWidthTest extends TestCase {
 		assertWidthIs(2, 0x1F643); // UPSIDE-DOWN FACE (Unicode 8).
 	}
 
+	/** The precomputed BMP table must give exactly the same widths as the interval tables. */
+	public void testBmpWidthTableMatchesIntervalTables() {
+		for (int codePoint = 0; codePoint <= Character.MAX_CODE_POINT; codePoint++) {
+			int expected = WcWidth.computeWidth(codePoint);
+			int actual = WcWidth.width(codePoint);
+			if (expected != actual) {
+				fail(String.format("Width mismatch for U+%04X: expected %d but was %d", codePoint, expected, actual));
+			}
+		}
+	}
+
+	public void testNegativeCodePointHasZeroWidth() {
+		assertWidthIs(0, -1);
+	}
+
 }
