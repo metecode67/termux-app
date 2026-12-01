@@ -422,7 +422,9 @@ public class LocalClientSocket implements Closeable {
                 return -1;
             }
 
-            return mBytes[0];
+            // InputStream.read() must return the byte as an int in the range 0-255, otherwise
+            // byte 0xFF would be returned as -1 and be mistaken for end of stream.
+            return mBytes[0] & 0xFF;
         }
 
         @Override
