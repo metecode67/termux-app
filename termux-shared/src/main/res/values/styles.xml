@@ -22,7 +22,7 @@
     -->
     <style name="BaseDialog.Title.Panel" parent="@style/MaterialAlertDialog.MaterialComponents.Title.Panel">
         <!-- Title background. -->
-        <item name="android:background">@color/red_400</item>
+        <item name="android:background">@color/brand_primary</item>
 
         <!-- Center Title. -->
         <item name="android:paddingTop">14dp</item>

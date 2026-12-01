@@ -1,26 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-
-    <!-- Screen and border. -->
-    <path fill="#000"
-          stroke="#BFCBCD"
-          stroke-width="2"
-          d="M9,6
-             l30,0
-             q3 0,3 3
-             l0,30
-             q0 3, -3 3
-             l-30,0
-             q-3 0, -3-3
-             l0 -30
-             q0 -3, 3 -3"
-    />
-
-    <!-- Block cursor. -->
-    <path fill="#FFF"
-          d="M14,14
-             l5,0
-             l0,10
-             l-5,0"
-    />
-
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 108 108">
+  <!-- NovaShell launcher icon for Android < 8. Keep in sync with app/src/main/res/drawable/ic_foreground.xml -->
+  <defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D5AFE"/><stop offset="1" stop-color="#7C4DFF"/></linearGradient></defs>
+  <rect x="5" y="5" width="98" height="98" rx="24" fill="url(#bg)"/>
+  <g transform="translate(54 54) scale(1.18) translate(-54 -54)"><g transform="translate(-2 3)"><path d="M35,40 L49,54 L35,68" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M55,64h17a3,3 0 0 1 0,6h-17a3,3 0 0 1 0,-6z" fill="#fff"/><path d="M71,29 Q72.4,37.6 81,39 Q72.4,40.4 71,49 Q69.6,40.4 61,39 Q69.6,37.6 71,29z" fill="#FFD166"/></g></g>
 </svg>

@@ -6,6 +6,12 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- Brand colors. Light theme primary has 5.1:1 contrast with white text, dark theme primary
+         has 8.4:1 contrast with black text. -->
+    <color name="brand_primary">#3D5AFE</color>
+    <color name="brand_primary_dark">#2A3EB1</color>
+    <color name="brand_primary_light">#8C9EFF</color>
+
     <color name="red_400">#FF0000</color>
     <color name="red_800">#C4001D</color>
 

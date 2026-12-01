@@ -1,13 +1,12 @@
-Termux is a terminal emulator application enhanced with a large set of command line utilities ported to Android OS. The main goal is to bring a Linux command line experience to users of mobile devices with no rooting or other special setup required.
+NovaShell is a Linux terminal for Android built on Termux, with a large set of command line utilities and built-in control of the device's Bluetooth, Bluetooth Low Energy, Wi-Fi and network hardware. No rooting or plugin apps required.
 
-* Enjoy the Bash and Zsh shells.
-* Edit files with nano and vim.
-* Access servers over SSH.
-* Compile C/C++ code with clang.
-* Use the Python console as a pocket calculator.
-* Check out projects with Git and Subversion.
-* Run text-based games with frotz.
+* Scan, connect to, read, write and subscribe to Bluetooth Low Energy devices from the terminal with the nova command, or with the touch friendly Device tools screen.
+* Turn Bluetooth and Wi-Fi on and off, scan networks, connect to Wi-Fi, list paired devices and inspect IP addresses, DNS and interfaces.
+* Script everything: every command can print JSON with --json, and scans stream live results.
+* Pick from built-in color themes and save command snippets you use often.
+* Faster terminal: much quicker output of CJK, emoji and accented text, and less work per frame while rendering.
+* Enjoy the Bash and Zsh shells, edit files with nano and vim, access servers over SSH, compile code with clang and more.
 
-At first start a small base system is being configured. The GNU Bash, Coreutils, Findutils and other core utilities are available out-of-box. Additionally, we provide more than 1000 other packages installable by using the 'pkg' utility which currently is a frontend for the 'apt' package manager. All provided software has been patched and compiled with Android NDK to provide max compatibility with Android OS.
+At first start a small base system is set up. More than 1000 packages from the Termux repositories can be installed with the 'pkg' utility, a frontend for the 'apt' package manager.
 
-To learn more about application usage tips and tricks, long-press anywhere on the terminal and select the Help menu option to access Termux Wiki. This resource is also accessible directly in a web browser: https://wiki.termux.com/wiki/Main_Page.
+NovaShell is a fork of the Termux app and is fully compatible with Termux packages. Long-press the terminal and select Help to open the Termux Wiki: https://wiki.termux.com/wiki/Main_Page.
