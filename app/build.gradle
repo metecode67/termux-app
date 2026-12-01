@@ -143,6 +143,50 @@ android {
     buildFeatures {
         buildConfig true
     }
+
+    sourceSets {
+        main {
+            // Contains libnova.so, the device API command line client, see buildNovaCli
+            jniLibs.srcDirs += [layout.buildDirectory.dir("generated/nova-cli/jniLibs").get().asFile]
+        }
+    }
+}
+
+// Build `nova`, the command line client of the built-in device API (app/src/main/cli). It is an
+// executable, which the app's ndkBuild can't package, so it is built separately with ndk-build and
+// staged as libnova.so in a jniLibs directory. Android extracts it to the native library directory
+// on install, from where it is executable, and the app links it into $PREFIX/bin.
+def novaCliBuildDir = layout.buildDirectory.dir("nova-cli")
+def buildNovaCli = tasks.register("buildNovaCli", Exec) {
+    def ndkDirectory = androidComponents.sdkComponents.ndkDirectory
+    def cliDir = file("src/main/cli")
+    inputs.dir(cliDir)
+    outputs.dir(novaCliBuildDir)
+    doFirst {
+        def ndkBuild = new File(ndkDirectory.get().asFile,
+            org.gradle.internal.os.OperatingSystem.current().isWindows() ? "ndk-build.cmd" : "ndk-build")
+        def outDir = novaCliBuildDir.get().asFile
+        commandLine ndkBuild.absolutePath,
+            "NDK_PROJECT_PATH=null",
+            "APP_BUILD_SCRIPT=" + new File(cliDir, "Android.mk").absolutePath,
+            "NDK_APPLICATION_MK=" + new File(cliDir, "Application.mk").absolutePath,
+            "NDK_OUT=" + new File(outDir, "obj").absolutePath,
+            "NDK_LIBS_OUT=" + new File(outDir, "libs").absolutePath,
+            "-j" + Runtime.runtime.availableProcessors()
+    }
+}
+
+def stageNovaCli = tasks.register("stageNovaCli", Sync) {
+    dependsOn buildNovaCli
+    from(novaCliBuildDir.map { it.dir("libs") }) {
+        include "*/nova"
+    }
+    into layout.buildDirectory.dir("generated/nova-cli/jniLibs")
+    rename { "libnova.so" }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn stageNovaCli
 }
 
 dependencies {

@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.ServiceConnection;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -22,12 +23,16 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 
 import com.termux.R;
 import com.termux.app.api.file.FileReceiverActivity;
+import com.termux.app.device.DeviceToolsActivity;
+import com.termux.app.terminal.CommandSnippets;
+import com.termux.app.terminal.TerminalThemes;
 import com.termux.app.terminal.TermuxActivityRootView;
 import com.termux.app.terminal.TermuxTerminalSessionActivityClient;
 import com.termux.app.terminal.io.TermuxTerminalExtraKeys;
@@ -66,6 +71,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.viewpager.widget.ViewPager;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A terminal emulator activity.
@@ -188,6 +194,8 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
     private static final int CONTEXT_MENU_HELP_ID = 7;
     private static final int CONTEXT_MENU_SETTINGS_ID = 8;
     private static final int CONTEXT_MENU_REPORT_ID = 9;
+    private static final int CONTEXT_MENU_DEVICE_TOOLS_ID = 12;
+    private static final int CONTEXT_MENU_SNIPPETS_ID = 13;
 
     private static final String ARG_TERMINAL_TOOLBAR_TEXT_INPUT = "terminal_toolbar_text_input";
     private static final String ARG_ACTIVITY_RECREATED = "activity_recreated";
@@ -568,6 +576,110 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
         settingsButton.setOnClickListener(v -> {
             ActivityUtils.startActivity(this, new Intent(this, SettingsActivity.class));
         });
+
+        findViewById(R.id.device_tools_button).setOnClickListener(v -> openDeviceTools());
+        findViewById(R.id.snippets_button).setOnClickListener(v -> showSnippetsDialog());
+        findViewById(R.id.color_theme_button).setOnClickListener(v -> showColorThemeDialog());
+    }
+
+    private void openDeviceTools() {
+        getDrawer().closeDrawers();
+        ActivityUtils.startActivity(this, new Intent(this, DeviceToolsActivity.class));
+    }
+
+    /** Show saved command snippets. Tapping one inserts it at the prompt, long pressing offers to run or delete it. */
+    private void showSnippetsDialog() {
+        List<CommandSnippets.Snippet> snippets = CommandSnippets.load();
+        String[] labels = new String[snippets.size()];
+        for (int i = 0; i < snippets.size(); i++) {
+            CommandSnippets.Snippet snippet = snippets.get(i);
+            labels[i] = snippet.label.equals(snippet.command) ? snippet.command : snippet.label + "\n" + snippet.command;
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+            .setTitle(R.string.snippets_title)
+            .setPositiveButton(R.string.snippets_add, (d, w) -> showAddSnippetDialog())
+            .setNegativeButton(android.R.string.cancel, null);
+        if (snippets.isEmpty()) {
+            builder.setMessage(R.string.snippets_empty);
+        } else {
+            builder.setItems(labels, (d, which) -> sendSnippet(snippets.get(which).command, false));
+        }
+        AlertDialog dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            if (dialog.getListView() == null) return;
+            dialog.getListView().setOnItemLongClickListener((parent, view, position, id) -> {
+                CommandSnippets.Snippet snippet = snippets.get(position);
+                new AlertDialog.Builder(this)
+                    .setTitle(snippet.label)
+                    .setMessage(snippet.command + "\n\n" + getString(R.string.snippets_file_hint))
+                    .setPositiveButton(R.string.snippets_run, (d2, w2) -> { dialog.dismiss(); sendSnippet(snippet.command, true); })
+                    .setNeutralButton(R.string.snippets_delete, (d2, w2) -> { dialog.dismiss(); CommandSnippets.remove(position); showSnippetsDialog(); })
+                    .setNegativeButton(R.string.snippets_insert, (d2, w2) -> { dialog.dismiss(); sendSnippet(snippet.command, false); })
+                    .show();
+                return true;
+            });
+        });
+        dialog.show();
+    }
+
+    private void showAddSnippetDialog() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        int padding = (int) (20 * getResources().getDisplayMetrics().density);
+        layout.setPadding(padding, padding / 2, padding, 0);
+        EditText label = new EditText(this);
+        label.setHint(R.string.snippets_label_hint);
+        label.setSingleLine(true);
+        EditText command = new EditText(this);
+        command.setHint(R.string.snippets_command_hint);
+        command.setTypeface(Typeface.MONOSPACE);
+        layout.addView(label);
+        layout.addView(command);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.snippets_add_title)
+            .setView(layout)
+            .setPositiveButton(R.string.snippets_add, (d, w) -> {
+                if (CommandSnippets.add(label.getText().toString(), command.getText().toString())) showSnippetsDialog();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+        command.requestFocus();
+    }
+
+    /** Insert a command at the prompt of the current session, optionally running it. */
+    private void sendSnippet(@NonNull String command, boolean run) {
+        TerminalSession session = getCurrentSession();
+        if (session == null || session.getEmulator() == null || !session.isRunning()) {
+            showToast(getString(R.string.snippets_no_session), false);
+            return;
+        }
+        session.getEmulator().paste(command);
+        if (run) session.write("\r");
+        getDrawer().closeDrawers();
+        mTerminalView.requestFocus();
+    }
+
+    /** Pick one of the built-in color themes, with a shortcut to the Termux:Styling plugin for more options. */
+    private void showColorThemeDialog() {
+        String[] names = TerminalThemes.getThemeNames();
+        String current = TerminalThemes.getCurrentThemeName();
+        int checked = Arrays.asList(names).indexOf(current);
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.color_theme_title)
+            .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                String name = names[which];
+                if (TerminalThemes.apply(name)) {
+                    reloadActivityStyling(false);
+                    showToast(getString(R.string.color_theme_applied, name), false);
+                } else {
+                    showToast(getString(R.string.color_theme_failed, name), true);
+                }
+                dialog.dismiss();
+            })
+            .setNeutralButton(R.string.color_theme_styling_plugin, (d, w) -> showStylingDialog())
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
     }
 
     private void setNewSessionButtonView() {
@@ -643,7 +755,9 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
             menu.add(Menu.NONE, CONTEXT_MENU_AUTOFILL_PASSWORD, Menu.NONE, R.string.action_autofill_password);
         menu.add(Menu.NONE, CONTEXT_MENU_RESET_TERMINAL_ID, Menu.NONE, R.string.action_reset_terminal);
         menu.add(Menu.NONE, CONTEXT_MENU_KILL_PROCESS_ID, Menu.NONE, getResources().getString(R.string.action_kill_process, getCurrentSession().getPid())).setEnabled(currentSession.isRunning());
-        menu.add(Menu.NONE, CONTEXT_MENU_STYLING_ID, Menu.NONE, R.string.action_style_terminal);
+        menu.add(Menu.NONE, CONTEXT_MENU_STYLING_ID, Menu.NONE, R.string.action_color_theme);
+        menu.add(Menu.NONE, CONTEXT_MENU_SNIPPETS_ID, Menu.NONE, R.string.action_open_snippets);
+        menu.add(Menu.NONE, CONTEXT_MENU_DEVICE_TOOLS_ID, Menu.NONE, R.string.action_open_device_tools);
         menu.add(Menu.NONE, CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON, Menu.NONE, R.string.action_toggle_keep_screen_on).setCheckable(true).setChecked(mPreferences.shouldKeepScreenOn());
         menu.add(Menu.NONE, CONTEXT_MENU_HELP_ID, Menu.NONE, R.string.action_open_help);
         menu.add(Menu.NONE, CONTEXT_MENU_SETTINGS_ID, Menu.NONE, R.string.action_open_settings);
@@ -684,7 +798,13 @@ public final class TermuxActivity extends AppCompatActivity implements ServiceCo
                 showKillSessionDialog(session);
                 return true;
             case CONTEXT_MENU_STYLING_ID:
-                showStylingDialog();
+                showColorThemeDialog();
+                return true;
+            case CONTEXT_MENU_SNIPPETS_ID:
+                showSnippetsDialog();
+                return true;
+            case CONTEXT_MENU_DEVICE_TOOLS_ID:
+                openDeviceTools();
                 return true;
             case CONTEXT_MENU_TOGGLE_KEEP_SCREEN_ON:
                 toggleKeepScreenOn();

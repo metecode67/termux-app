@@ -11,7 +11,7 @@
     <!ENTITY TERMUX_WIDGET_APP_NAME "Termux:Widget">
     ]>
 
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
     <string name="application_name">&TERMUX_APP_NAME;</string>
     <string name="shared_user_label">&TERMUX_APP_NAME; user</string>
@@ -82,7 +82,6 @@
     <string name="action_kill_process">Kill process (%d)</string>
     <string name="title_confirm_kill_process">Really kill this session?</string>
 
-    <string name="action_style_terminal">Style</string>
     <string name="action_toggle_keep_screen_on">Keep screen on</string>
     <string name="action_open_help">Help</string>
     <string name="action_open_settings">Settings</string>
@@ -234,5 +233,81 @@
 
     <!-- Donate Preference -->
     <string name="donate_preference_title">Donate</string>
+
+    <!-- Device Tools (built-in Bluetooth, BLE, Wi-Fi and network control) -->
+    <string name="device_tools_title">Device tools</string>
+    <string name="action_open_device_tools">Device tools</string>
+    <string name="device_tools_tab_bluetooth">Bluetooth</string>
+    <string name="device_tools_tab_wifi">Wi-Fi</string>
+    <string name="device_tools_tab_network">Network</string>
+    <string name="device_tools_on">on</string>
+    <string name="device_tools_off">off</string>
+    <string name="device_tools_loading">Loading…</string>
+    <string name="device_tools_scanning">Scanning…</string>
+    <string name="device_tools_refresh">Refresh</string>
+    <string name="device_tools_unnamed">(unnamed device)</string>
+    <string name="device_tools_hidden_network">(hidden network)</string>
+    <string name="device_tools_copied">Copied: %1$s</string>
+    <string name="device_tools_copy_address">Copy address</string>
+    <string name="device_tools_copy_command">Copy command</string>
+    <string name="device_tools_copy_ssid">Copy name</string>
+    <string name="device_tools_permission_denied">Permission denied. Allow it in the app settings to use this feature.</string>
+    <string name="device_tools_location_off">Location services are off, scans may find nothing.</string>
+    <string name="device_tools_scan_failed">Scan failed: %1$s</string>
+    <string name="device_tools_bluetooth_unavailable">This device does not have Bluetooth.</string>
+    <string name="device_tools_bluetooth_state">Bluetooth: %1$s</string>
+    <string name="device_tools_bluetooth_paired">Paired devices: %1$d</string>
+    <string name="device_tools_gatt_connections">Open BLE connections: %1$d</string>
+    <string name="device_tools_bluetooth_turn_on">Turn on</string>
+    <string name="device_tools_bluetooth_turn_off">Turn off</string>
+    <string name="device_tools_bluetooth_off_toast">Turn on Bluetooth first.</string>
+    <string name="device_tools_scan_ble">Scan BLE</string>
+    <string name="device_tools_stop_scan">Stop scan</string>
+    <string name="device_tools_ble_empty">Tap "Scan BLE" to find nearby Bluetooth Low Energy devices.</string>
+    <string name="device_tools_ble_hint">Terminal: %1$s ble scan · %1$s ble read ADDRESS 2a19 · %1$s help</string>
+    <string name="device_tools_ble_command_hint">Explore it from the terminal with:</string>
+    <string name="device_tools_scan_wifi">Scan Wi-Fi</string>
+    <string name="device_tools_wifi_turn_on">Turn on</string>
+    <string name="device_tools_wifi_turn_off">Turn off</string>
+    <string name="device_tools_wifi_empty">Tap "Scan Wi-Fi" to list nearby networks.</string>
+    <string name="device_tools_wifi_hint">Terminal: %1$s wifi scan · %1$s wifi connect SSID PASSWORD</string>
+    <string name="device_tools_wifi_panel_opened">Opened the system Wi-Fi panel.</string>
+    <string name="device_tools_wifi_throttled">Android limited scanning, showing recent results.</string>
+    <string name="device_tools_wifi_name_hidden">Grant location permission (Scan Wi-Fi) to see the network name.</string>
+    <string name="device_tools_connect">Connect</string>
+    <string name="device_tools_connect_to">Connect to %1$s</string>
+    <string name="device_tools_password">Password</string>
+    <string name="device_tools_wifi_connected">Connected to %1$s.</string>
+    <string name="device_tools_wifi_suggested">%1$s was suggested to Android, approve the notification to connect.</string>
+    <string name="device_tools_wifi_connect_pending">Connecting to %1$s, not confirmed yet. Check the password if it fails.</string>
+    <string name="device_tools_network_status">Active networks, addresses, DNS and interfaces:</string>
+    <string name="device_tools_network_settings">Settings</string>
+    <string name="device_tools_network_details" translatable="false">%1$s\n%2$s</string>
+    <string name="device_tools_network_hint" tools:ignore="TypographyDashes">Terminal: %1$s net info · %1$s net interfaces --json</string>
+
+
+
+    <!-- Command Snippets -->
+    <string name="action_open_snippets">Snippets</string>
+    <string name="snippets_title">Command snippets</string>
+    <string name="snippets_add">Add</string>
+    <string name="snippets_add_title">New snippet</string>
+    <string name="snippets_label_hint">Label (optional)</string>
+    <string name="snippets_command_hint">Command</string>
+    <string name="snippets_run">Run now</string>
+    <string name="snippets_insert">Insert</string>
+    <string name="snippets_delete">Delete</string>
+    <string name="snippets_empty">No snippets yet. Tap "Add" to save a command you use often.</string>
+    <string name="snippets_no_session">Open a terminal session first.</string>
+    <string name="snippets_file_hint">Long press a snippet to run or delete it. Snippets are stored in ~/.termux/snippets.</string>
+
+
+
+    <!-- Color Themes -->
+    <string name="action_color_theme">Color theme</string>
+    <string name="color_theme_title">Color theme</string>
+    <string name="color_theme_applied">Applied theme %1$s</string>
+    <string name="color_theme_failed">Could not apply theme %1$s</string>
+    <string name="color_theme_styling_plugin">&TERMUX_STYLING_APP_NAME;</string>
 
 </resources>
