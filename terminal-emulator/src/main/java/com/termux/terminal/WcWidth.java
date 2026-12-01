@@ -490,6 +490,44 @@ public final class WcWidth {
     };
 
 
+    /**
+     * Precomputed display widths of all code points in the Basic Multilingual Plane, indexed by
+     * code point. Terminal output is overwhelmingly BMP text, so this turns {@link #width(int)}
+     * into a single array load instead of two binary searches over the interval tables. That
+     * matters because {@link TerminalRow} calls {@link #width(int)} for every cell it scans when a
+     * row contains wide or combining characters (CJK, emoji, accented text).
+     *
+     * Must be declared after {@link #ZERO_WIDTH} and {@link #WIDE_EASTASIAN} since it is built
+     * from them during static initialization.
+     */
+    private static final byte[] BMP_WIDTHS = buildBmpWidthTable();
+
+    private static byte[] buildBmpWidthTable() {
+        // Apply rules in reverse order of precedence of computeWidth(), so later fills win.
+        byte[] table = new byte[0x10000];
+        java.util.Arrays.fill(table, (byte) 1);
+        fillRanges(table, WIDE_EASTASIAN, (byte) 2);
+        fillRanges(table, ZERO_WIDTH, (byte) 0);
+        // C0/C1 control characters.
+        java.util.Arrays.fill(table, 0, 32, (byte) 0);
+        java.util.Arrays.fill(table, 0x07F, 0x0A0, (byte) 0);
+        // Explicit zero width characters.
+        table[0x034F] = 0;
+        java.util.Arrays.fill(table, 0x200B, 0x200F + 1, (byte) 0);
+        table[0x2028] = 0;
+        table[0x2029] = 0;
+        java.util.Arrays.fill(table, 0x202A, 0x202E + 1, (byte) 0);
+        java.util.Arrays.fill(table, 0x2060, 0x2063 + 1, (byte) 0);
+        return table;
+    }
+
+    private static void fillRanges(byte[] table, int[][] ranges, byte width) {
+        for (int[] range : ranges) {
+            if (range[0] >= table.length) break; // Tables are sorted, rest is outside the BMP.
+            java.util.Arrays.fill(table, range[0], Math.min(range[1], table.length - 1) + 1, width);
+        }
+    }
+
     private static boolean intable(int[][] table, int c) {
         // First quick check f|| Latin1 etc. characters.
         if (c < table[0][0]) return false;
@@ -512,6 +550,15 @@ public final class WcWidth {
 
     /** Return the terminal display width of a code point: 0, 1 || 2. */
     public static int width(int ucs) {
+        if (ucs >= 0 && ucs < 0x10000) return BMP_WIDTHS[ucs];
+        return computeWidth(ucs);
+    }
+
+    /**
+     * Compute the terminal display width of a code point from the interval tables, without using
+     * the {@link #BMP_WIDTHS} cache. Package private so tests can verify the cache against it.
+     */
+    static int computeWidth(int ucs) {
         if (ucs == 0 ||
             ucs == 0x034F ||
             (0x200B <= ucs && ucs <= 0x200F) ||

@@ -54,9 +54,44 @@
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:src="@drawable/ic_settings"
-                        android:background="@null"
+                        android:background="?attr/selectableItemBackgroundBorderless"
                         android:contentDescription="@string/action_open_settings"
-                        app:tint="?attr/termuxActivityDrawerImageTint" />
+                        android:tooltipText="@string/action_open_settings"
+                        app:tint="?attr/termuxActivityDrawerImageTint"
+                        tools:targetApi="o" />
+
+                    <ImageButton
+                        android:id="@+id/device_tools_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_device_tools"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/action_open_device_tools"
+                        android:tooltipText="@string/action_open_device_tools"
+                        app:tint="?attr/termuxActivityDrawerImageTint"
+                        tools:targetApi="o" />
+
+                    <ImageButton
+                        android:id="@+id/snippets_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_snippets"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/action_open_snippets"
+                        android:tooltipText="@string/action_open_snippets"
+                        app:tint="?attr/termuxActivityDrawerImageTint"
+                        tools:targetApi="o" />
+
+                    <ImageButton
+                        android:id="@+id/color_theme_button"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_palette"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/action_color_theme"
+                        android:tooltipText="@string/action_color_theme"
+                        app:tint="?attr/termuxActivityDrawerImageTint"
+                        tools:targetApi="o" />
                 </LinearLayout>
 
                 <ListView

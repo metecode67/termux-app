@@ -15,6 +15,9 @@ import com.termux.terminal.TerminalRow;
 import com.termux.terminal.TextStyle;
 import com.termux.terminal.WcWidth;
 
+import java.util.Arrays;
+import java.util.HashMap;
+
 /**
  * Renderer of a {@link TerminalEmulator} into a {@link Canvas}.
  * <p/>
@@ -25,6 +28,12 @@ public final class TerminalRenderer {
     final int mTextSize;
     final Typeface mTypeface;
     private final Paint mTextPaint = new Paint();
+    /**
+     * Paint used only for measuring, with the typeface and size but never the per run styling
+     * (bold, italic) that {@link #drawTextRun} sets on {@link #mTextPaint}, so cached widths
+     * don't depend on what was drawn before.
+     */
+    private final Paint mMeasurePaint = new Paint();
 
     /** The width of a single mono spaced character obtained by {@link Paint#measureText(String)} on a single 'X'. */
     final float mFontWidth;
@@ -37,6 +46,20 @@ public final class TerminalRenderer {
 
     private final float[] asciiMeasures = new float[127];
 
+    /**
+     * Cache of measured widths of non-ASCII BMP code points (CJK, box drawing, accented letters),
+     * lazily allocated in blocks of 256 code points. Without it every such character on screen
+     * costs a JNI {@link Paint#measureText(char[], int, int)} call on every frame.
+     */
+    private final float[][] mBmpMeasureBlocks = new float[256][];
+    /** Cache of measured widths of supplementary code points such as emoji. */
+    private final HashMap<Integer, Float> mSupplementaryMeasures = new HashMap<>();
+    /** Bound for {@link #mSupplementaryMeasures} so arbitrary output can't grow it indefinitely. */
+    private static final int MAX_SUPPLEMENTARY_MEASURES = 4096;
+
+    /** Reused destination rect for drawing terminal bitmaps, to avoid allocations during draw. */
+    private final RectF mBitmapDestRect = new RectF();
+
     public TerminalRenderer(int textSize, Typeface typeface) {
         mTextSize = textSize;
         mTypeface = typeface;
@@ -44,6 +67,9 @@ public final class TerminalRenderer {
         mTextPaint.setTypeface(typeface);
         mTextPaint.setAntiAlias(true);
         mTextPaint.setTextSize(textSize);
+        mMeasurePaint.setTypeface(typeface);
+        mMeasurePaint.setAntiAlias(true);
+        mMeasurePaint.setTextSize(textSize);
 
         mFontLineSpacing = (int) Math.ceil(mTextPaint.getFontSpacing());
         mFontAscent = (int) Math.ceil(mTextPaint.ascent());
@@ -109,8 +135,8 @@ public final class TerminalRenderer {
                         float left = column * mFontWidth;
                         float top = heightOffset - mFontLineSpacing;
                         Rect bitmapSrcRect = mEmulator.getScreen().getSixelRect(style);
-                        RectF bitmapDestRect = new RectF(left, top, left + mFontWidth, top + mFontLineSpacing);
-                        canvas.drawBitmap(bitmap, bitmapSrcRect, bitmapDestRect, null);
+                        mBitmapDestRect.set(left, top, left + mFontWidth, top + mFontLineSpacing);
+                        canvas.drawBitmap(bitmap, bitmapSrcRect, mBitmapDestRect, null);
                     }
                     column += 1;
                     measuredWidthForRun = 0.f;
@@ -130,8 +156,7 @@ public final class TerminalRenderer {
                 // This could happen for some fonts which are not truly monospace, or for more exotic characters such as
                 // smileys which android font renders as wide.
                 // If this is detected, we draw this code point scaled to match what wcwidth() expects.
-                final float measuredCodePointWidth = (codePoint < asciiMeasures.length) ? asciiMeasures[codePoint] : mTextPaint.measureText(line,
-                    currentCharIndex, charsForCodePoint);
+                final float measuredCodePointWidth = measureCodePoint(line, currentCharIndex, charsForCodePoint, codePoint);
                 final boolean fontWidthMismatch = Math.abs(measuredCodePointWidth / mFontWidth - codePointWcWidth) > 0.01;
 
                 if (style != lastRunStyle || insideCursor != lastRunInsideCursor || insideSelection != lastRunInsideSelection || fontWidthMismatch || lastRunFontWidthMismatch) {
@@ -177,6 +202,38 @@ public final class TerminalRenderer {
             drawTextRun(canvas, line, palette, heightOffset, lastRunStartColumn, columnWidthSinceLastRun, lastRunStartIndex, charsSinceLastRun,
                 measuredWidthForRun, cursorColor, cursorShape, lastRunStyle, reverseVideo || invertCursorTextColor || lastRunInsideSelection);
         }
+    }
+
+    /** Get the measured width of a code point, measuring it only on first use. */
+    private float measureCodePoint(char[] line, int charIndex, int charCount, int codePoint) {
+        if (codePoint >= 0 && codePoint < asciiMeasures.length) return asciiMeasures[codePoint];
+
+        if (charCount == 1 && codePoint < Character.MIN_SUPPLEMENTARY_CODE_POINT) {
+            float[] block = mBmpMeasureBlocks[codePoint >> 8];
+            if (block == null) {
+                block = new float[256];
+                Arrays.fill(block, -1f);
+                mBmpMeasureBlocks[codePoint >> 8] = block;
+            }
+            float width = block[codePoint & 0xFF];
+            if (width < 0) {
+                width = mMeasurePaint.measureText(line, charIndex, charCount);
+                block[codePoint & 0xFF] = width;
+            }
+            return width;
+        }
+
+        if (charCount == 2 && codePoint >= Character.MIN_SUPPLEMENTARY_CODE_POINT && codePoint <= Character.MAX_CODE_POINT) {
+            Float cached = mSupplementaryMeasures.get(codePoint);
+            if (cached != null) return cached;
+            float width = mMeasurePaint.measureText(line, charIndex, charCount);
+            if (mSupplementaryMeasures.size() >= MAX_SUPPLEMENTARY_MEASURES) mSupplementaryMeasures.clear();
+            mSupplementaryMeasures.put(codePoint, width);
+            return width;
+        }
+
+        // Malformed surrogates should never be stored by TerminalRow, but don't cache them if they are.
+        return mMeasurePaint.measureText(line, charIndex, charCount);
     }
 
     private void drawTextRun(Canvas canvas, char[] text, int[] palette, float y, int startColumn, int runWidthColumns,
